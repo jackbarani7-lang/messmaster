@@ -1,0 +1,64 @@
+
+{% extends "core/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Dashboard" %}{% endblock %}
+
+{% block content %}
+<section class="welcome-section">
+    <div>
+        <p class="eyebrow">{% trans "STUDENT DASHBOARD" %}</p>
+        <h1>{% trans "Hello" %}, {{ student.name }} 👋</h1>
+        <p>{% trans "Room Number" %}: {{ student.room_number }}</p>
+    </div>
+    <div class="date-card">
+        <span>{% trans "Tomorrow's Meals" %}</span>
+        <strong>{{ tomorrow|date:"d M Y" }}</strong>
+    </div>
+</section>
+
+<h2>{% trans "Confirm Your Meals" %}</h2>
+<p class="section-description">
+    {% trans "Choose the meals you plan to eat tomorrow." %}
+</p>
+
+<div class="meal-grid">
+    {% for item in meal_data %}
+    <div class="meal-card">
+        <div class="meal-emoji">
+            {% if item.meal.meal_type == "breakfast" %}🌅
+            {% elif item.meal.meal_type == "lunch" %}🍛
+            {% else %}🌙{% endif %}
+        </div>
+
+        <h3>{{ item.meal.get_meal_type_display }}</h3>
+        <p>{{ item.meal.menu_items|default:"Menu not updated yet" }}</p>
+
+        {% if item.booking and item.booking.is_eating %}
+            <span class="status status-success">{% trans "Confirmed" %}</span>
+            <form method="post" action="{% url 'toggle_booking' item.meal.id %}">
+                {% csrf_token %}
+                <button class="btn btn-danger full-width" type="submit">
+                    {% trans "Cancel Meal" %}
+                </button>
+            </form>
+        {% else %}
+            <span class="status status-muted">{% trans "Not Confirmed" %}</span>
+            <form method="post" action="{% url 'toggle_booking' item.meal.id %}">
+                {% csrf_token %}
+                <button class="btn btn-primary full-width" type="submit">
+                    {% trans "Confirm Meal" %}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+    {% empty %}
+    <p>{% trans "No meals available." %}</p>
+    {% endfor %}
+</div>
+
+<div class="info-card">
+    <h3>💡 {% trans "Remember" %}</h3>
+    <p>{% trans "Please update your meal preference before the mess cutoff time." %}</p>
+</div>
+{% endblock %}

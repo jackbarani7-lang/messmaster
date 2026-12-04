@@ -1,0 +1,44 @@
+
+{% extends "core/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Kitchen Dashboard" %}{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <p class="eyebrow">{% trans "KITCHEN MANAGEMENT" %}</p>
+    <h1>{% trans "Kitchen Dashboard" %}</h1>
+</div>
+
+<form method="get" class="filter-form">
+    <label>{% trans "Select Date" %}</label>
+    <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+    <button class="btn btn-primary" type="submit">{% trans "View" %}</button>
+</form>
+
+<div class="meal-grid">
+    {% for item in meal_summary %}
+    <div class="meal-card">
+        <h3>{{ item.meal.get_meal_type_display }}</h3>
+        <div class="stat-number">{{ item.expected }}</div>
+        <p>{% trans "Expected Students" %}</p>
+        <div class="stats-row">
+            <div>
+                <strong>{{ item.present }}</strong>
+                <span>{% trans "Present" %}</span>
+            </div>
+            <div>
+                <strong>{{ item.absent }}</strong>
+                <span>{% trans "Absent" %}</span>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p>{% trans "No meals scheduled for this date." %}</p>
+    {% endfor %}
+</div>
+
+<a href="{% url 'attendance' %}" class="btn btn-primary">
+    {% trans "Manage Attendance" %}
+</a>
+{% endblock %}

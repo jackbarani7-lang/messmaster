@@ -1,0 +1,34 @@
+
+{% extends "core/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Meal Menu" %}{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <p class="eyebrow">{% trans "DAILY MENU" %}</p>
+    <h1>{% trans "Tomorrow's Menu" %}</h1>
+    <p>{{ meals.first.date|date:"d M Y" }}</p>
+</div>
+
+<div class="meal-grid">
+    {% for meal in meals %}
+    <div class="meal-card">
+        <div class="meal-emoji">
+            {% if meal.meal_type == "breakfast" %}🌅
+            {% elif meal.meal_type == "lunch" %}🍛
+            {% else %}🌙{% endif %}
+        </div>
+        <h3>{{ meal.get_meal_type_display }}</h3>
+        <p>{{ meal.menu_items|default:"Menu not updated yet" }}</p>
+        {% if meal.is_available %}
+            <span class="status status-success">{% trans "Available" %}</span>
+        {% else %}
+            <span class="status status-muted">{% trans "Unavailable" %}</span>
+        {% endif %}
+    </div>
+    {% empty %}
+    <p>{% trans "No menu available." %}</p>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+
+{% extends "core/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Food Waste" %}{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <p class="eyebrow">{% trans "WASTE MANAGEMENT" %}</p>
+    <h1>{% trans "Food Waste Report" %}</h1>
+</div>
+
+<div class="stats-row waste-stats">
+    <div class="stat-card">
+        <span>{% trans "Total Waste" %}</span>
+        <strong>{{ total_kg }} kg</strong>
+    </div>
+    <div class="stat-card">
+        <span>{% trans "Estimated Waste Cost" %}</span>
+        <strong>₹{{ total_cost }}</strong>
+    </div>
+</div>
+
+<div class="info-card">
+    <h2>{% trans "Add Food Waste Record" %}</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-primary" type="submit">
+            {% trans "Save Waste Record" %}
+        </button>
+    </form>
+</div>
+
+<h2>{% trans "Confirmed But Not Eaten" %}</h2>
+<div class="table-wrapper">
+<table>
+    <thead>
+        <tr>
+            <th>{% trans "Student" %}</th>
+            <th>{% trans "Room" %}</th>
+            <th>{% trans "Meal" %}</th>
+            <th>{% trans "Date" %}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for booking in no_show %}
+        <tr>
+            <td>{{ booking.student.name }}</td>
+            <td>{{ booking.student.room_number }}</td>
+            <td>{{ booking.meal.get_meal_type_display }}</td>
+            <td>{{ booking.meal.date }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">{% trans "No absent students found." %}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<h2>{% trans "Waste Records" %}</h2>
+<div class="table-wrapper">
+<table>
+    <thead>
+        <tr>
+            <th>{% trans "Meal" %}</th>
+            <th>{% trans "Quantity" %}</th>
+            <th>{% trans "Cost per kg" %}</th>
+            <th>{% trans "Total Cost" %}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for record in records %}
+        <tr>
+            <td>{{ record.meal }}</td>
+            <td>{{ record.quantity_kg }} kg</td>
+            <td>₹{{ record.cost_per_kg }}</td>
+            <td>₹{{ record.total_cost }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">{% trans "No waste records found." %}</td></tr>
+        {% endfor %}
+    </tbody>z
+</table>
+</div>
+{% endblock %}

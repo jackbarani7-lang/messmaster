@@ -1,0 +1,78 @@
+
+{% load static i18n %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MessMaster{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+
+<header class="topbar">
+    <a href="{% url 'home' %}" class="brand">🍽 MessMaster</a>
+
+    <div class="top-actions">
+        <form action="{% url 'set_language' %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <select name="language" onchange="this.form.submit()" class="language-select">
+                {% get_current_language as CURRENT_LANGUAGE %}
+                {% get_available_languages as LANGUAGES %}
+                {% for lang_code, lang_name in LANGUAGES %}
+                    <option value="{{ lang_code }}"
+                        {% if lang_code == CURRENT_LANGUAGE %}selected{% endif %}>
+                        {{ lang_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+
+        {% if request.session.student_id %}
+            <a href="{% url 'logout' %}" class="logout-link">{% trans "Logout" %}</a>
+        {% elif request.user.is_authenticated %}
+            <a href="{% url 'admin:index' %}" class="logout-link">{% trans "Admin Panel" %}</a>
+        {% endif %}
+    </div>
+</header>
+
+{% if request.session.student_id or request.user.is_staff %}
+<nav class="navbar">
+    {% if request.session.student_id %}
+        <a href="{% url 'dashboard' %}">{% trans "Dashboard" %}</a>
+        <a href="{% url 'menu' %}">{% trans "Menu" %}</a>
+        <a href="{% url 'bookings' %}">{% trans "My Bookings" %}</a>
+    {% endif %}
+
+    {% if request.user.is_staff %}
+        <a href="{% url 'students' %}">{% trans "Students" %}</a>
+        <a href="{% url 'kitchen' %}">{% trans "Kitchen" %}</a>
+        <a href="{% url 'attendance' %}">{% trans "Attendance" %}</a>
+        <a href="{% url 'food_waste' %}">{% trans "Food Waste" %}</a>
+        <a href="{% url 'admin:index' %}">{% trans "Admin Panel" %}</a>
+    {% endif %}
+</nav>
+{% endif %}
+
+<main class="main-container">
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+</main>
+
+<footer class="footer">
+    <p>© {% now "Y" %} MessMaster | {% trans "Smart Mess Management System" %}</p>
+</footer>
+
+<script src="{% static 'core/script.js' %}"></script>
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>
