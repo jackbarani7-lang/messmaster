@@ -1,17 +1,22 @@
-
 from django.urls import path
 from . import views
 
+
 urlpatterns = [
-    # Public home page
+
     path("", views.home, name="home"),
 
-    # Student portal
+    path("register/", views.register, name="register"),
+
     path("login/", views.student_login, name="login"),
+
     path("logout/", views.student_logout, name="logout"),
 
     path("dashboard/", views.dashboard, name="dashboard"),
+
     path("menu/", views.menu, name="menu"),
+
+    path("bookings/", views.bookings, name="bookings"),
 
     path(
         "booking/<int:meal_id>/toggle/",
@@ -19,13 +24,21 @@ urlpatterns = [
         name="toggle_booking"
     ),
 
-    path("bookings/", views.bookings, name="bookings"),
+    path(
+        "kitchen-login/",
+        views.kitchen_login,
+        name="kitchen_login"
+    ),
 
-    # Kitchen and staff pages
-    path("students/", views.students, name="students"),
     path("kitchen/", views.kitchen, name="kitchen"),
 
-    path("attendance/", views.attendance, name="attendance"),
+    path("students/", views.students, name="students"),
+
+    path(
+        "attendance/",
+        views.attendance,
+        name="attendance"
+    ),
 
     path(
         "attendance/mark/<int:booking_id>/",
@@ -39,6 +52,9 @@ urlpatterns = [
         name="scan_attendance"
     ),
 
-    # Food waste
-    path("food-waste/", views.food_waste, name="food_waste"),
+    path(
+        "food-waste/",
+        views.food_waste,
+        name="food_waste"
+    ),
 ]

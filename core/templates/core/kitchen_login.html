@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+
+{% block content %}
+
+<div class="login-wrapper">
+
+    <div class="login-card">
+
+        <div class="login-icon">👨‍🍳</div>
+
+        <h1>{% trans "Kitchen Login" %}</h1>
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            <button class="btn btn-primary full-width">
+                {% trans "Login" %}
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

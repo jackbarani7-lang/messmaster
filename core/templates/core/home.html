@@ -1,260 +1,81 @@
-
+{% extends "core/base.html" %}
 {% load i18n %}
-<!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>MessMaster | Home</title>
+{% block content %}
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: Arial, sans-serif;
-        }
+<section class="hero">
 
-        body {
-            min-height: 100vh;
-            background: linear-gradient(135deg, #101827, #183b56);
-            color: white;
-        }
+    <h1>Welcome to MessMaster</h1>
 
-        nav {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 25px 8%;
-        }
+    <p>
+        {% trans "Smart Hostel and Mess Management System" %}
+    </p>
 
-        .logo {
-            font-size: 27px;
-            font-weight: bold;
-            color: #65e6b4;
-        }
-
-        .language-form select {
-            padding: 10px 14px;
-            border-radius: 8px;
-            border: none;
-            outline: none;
-            cursor: pointer;
-        }
-
-        .hero {
-            text-align: center;
-            padding: 65px 20px 35px;
-        }
-
-        .hero h1 {
-            font-size: 45px;
-            margin-bottom: 18px;
-        }
-
-        .hero h1 span {
-            color: #65e6b4;
-        }
-
-        .hero p {
-            color: #cbd5e1;
-            font-size: 17px;
-            line-height: 1.8;
-        }
-
-        .portal-container {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 25px;
-            padding: 35px 20px 70px;
-        }
-
-        .portal-card {
-            width: 280px;
-            padding: 35px 25px;
-            text-align: center;
-            background: rgba(255,255,255,0.09);
-            border: 1px solid rgba(255,255,255,0.15);
-            border-radius: 18px;
-            transition: 0.3s;
-        }
-
-        .portal-card:hover {
-            transform: translateY(-8px);
-            background: rgba(255,255,255,0.15);
-        }
-
-        .portal-icon {
-            font-size: 48px;
-            margin-bottom: 20px;
-        }
-
-        .portal-card h2 {
-            margin-bottom: 12px;
-        }
-
-        .portal-card p {
-            color: #cbd5e1;
-            font-size: 14px;
-            line-height: 1.7;
-            min-height: 48px;
-        }
-
-        .portal-card a {
-            display: inline-block;
-            margin-top: 25px;
-            padding: 12px 25px;
-            background: #65e6b4;
-            color: #102333;
-            text-decoration: none;
-            font-weight: bold;
-            border-radius: 8px;
-            transition: 0.3s;
-        }
-
-        .portal-card a:hover {
-            background: white;
-        }
-
-        footer {
-            text-align: center;
-            padding: 20px;
-            color: #aab8c8;
-            font-size: 13px;
-        }
-
-        @media(max-width: 600px) {
-            .hero h1 {
-                font-size: 32px;
-            }
-
-            nav {
-                padding: 20px;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-    <nav>
-        <div class="logo">🍽️ MessMaster</div>
-
-        <!-- Language Selection -->
-        <form action="{% url 'set_language' %}"
-              method="post"
-              class="language-form">
-
-            {% csrf_token %}
-
-            <input type="hidden"
-                   name="next"
-                   value="{{ request.path }}">
-
-            <select name="language"
-                    onchange="this.form.submit()">
-
-                <option value="en"
-                    {% if LANGUAGE_CODE == 'en' %}selected{% endif %}>
-                    English
-                </option>
-
-                <option value="ta"
-                    {% if LANGUAGE_CODE == 'ta' %}selected{% endif %}>
-                    தமிழ்
-                </option>
-
-                <option value="hi"
-                    {% if LANGUAGE_CODE == 'hi' %}selected{% endif %}>
-                    हिन्दी
-                </option>
-
-            </select>
-        </form>
-    </nav>
+</section>
 
 
-    <!-- Welcome Section -->
-    <section class="hero">
+<div class="portal-container">
 
-        <h1>
-            {% trans "Welcome to" %}
-            <span>MessMaster</span>
-        </h1>
+    <div class="portal-card">
 
-        <p>
-            {% trans "Smart Hostel and Mess Management System" %}
-            <br>
-            {% trans "Manage meals, attendance and food waste easily." %}
-        </p>
+        <h1>🎓</h1>
 
-    </section>
+        <h2>{% trans "Student Portal" %}</h2>
 
+        <p>Book meals and manage your attendance.</p>
 
-    <!-- Portal Section -->
-    <section class="portal-container">
+        <a href="{% url 'login' %}"
+           class="btn btn-primary">
 
-        <!-- Student Portal -->
-        <div class="portal-card">
+            {% trans "Student Login" %}
 
-            <div class="portal-icon">🎓</div>
+        </a>
 
-            <h2>{% trans "Student Portal" %}</h2>
+        <a href="{% url 'register' %}"
+           class="btn btn-secondary">
 
-            <p>
-                {% trans "Login and manage your daily meal preferences." %}
-            </p>
+            {% trans "Register" %}
 
-            <a href="{% url 'login' %}">
-                {% trans "Student Login" %}
-            </a>
+        </a>
 
-        </div>
+    </div>
 
 
-        <!-- Kitchen Portal -->
-        <div class="portal-card">
+    <div class="portal-card">
 
-            <div class="portal-icon">👨‍🍳</div>
+        <h1>👨‍🍳</h1>
 
-            <h2>{% trans "Kitchen Team" %}</h2>
+        <h2>{% trans "Kitchen Portal" %}</h2>
 
-            <p>
-                {% trans "View meal counts and manage student attendance." %}
-            </p>
+        <p>Manage meal counts and food waste.</p>
 
-            <a href="/admin/login/?next=/kitchen/">
-                {% trans "Kitchen Login" %}
-            </a>
+        <a href="{% url 'kitchen_login' %}"
+           class="btn btn-primary">
 
-        </div>
+            {% trans "Kitchen Login" %}
 
+        </a>
 
-        <!-- Admin Portal -->
-        <div class="portal-card">
-
-            <div class="portal-icon">🛡️</div>
-
-            <h2>{% trans "Admin Portal" %}</h2>
-
-            <p>
-                {% trans "Manage students, food waste and system records." %}
-            </p>
-
-            <a href="/admin/">
-                {% trans "Admin Login" %}
-            </a>
-
-        </div>
-
-    </section>
+    </div>
 
 
-    <footer>
-        © 2026 MessMaster. {% trans "All Rights Reserved." %}
-    </footer>
+    <div class="portal-card">
 
-</body>
-</html>
+        <h1>⚙️</h1>
+
+        <h2>{% trans "Admin Portal" %}</h2>
+
+        <p>Manage students and system records.</p>
+
+        <a href="{% url 'admin:login' %}"
+           class="btn btn-primary">
+
+            {% trans "Admin Login" %}
+
+        </a>
+
+    </div>
+
+</div>
+
+{% endblock %}

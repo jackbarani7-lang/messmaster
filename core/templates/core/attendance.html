@@ -1,96 +1,239 @@
-
 {% extends "core/base.html" %}
 {% load i18n %}
 
 {% block title %}{% trans "Attendance" %}{% endblock %}
 
 {% block content %}
+
 <div class="page-heading">
+
     <p class="eyebrow">{% trans "MEAL TRACKING" %}</p>
+
     <h1>{% trans "Meal Attendance" %}</h1>
+
 </div>
 
 <form method="get" class="filter-form">
+
     <label>{% trans "Select Date" %}</label>
-    <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}">
-    <button class="btn btn-primary">{% trans "View" %}</button>
+
+    <input type="date"
+           name="date"
+           value="{{ selected_date|date:'Y-m-d' }}">
+
+    <button class="btn btn-primary">
+        {% trans "View" %}
+    </button>
+
 </form>
 
+
 <div class="info-card">
+
     <h3>{% trans "QR Scanner" %}</h3>
+
     <div id="reader"></div>
 
-    <form method="post" action="{% url 'scan_attendance' %}" id="scan-form">
+    <form method="post"
+          action="{% url 'scan_attendance' %}"
+          id="scan-form">
+
         {% csrf_token %}
-        <input type="hidden" name="token" id="qr-token">
+
+        <input type="hidden"
+               name="token"
+               id="qr-token">
+
         <button type="submit" class="btn btn-primary">
             {% trans "Submit Scanned QR" %}
         </button>
+
     </form>
 
     <p>{% trans "You can also enter the QR token manually." %}</p>
-    <input type="text" id="manual-token" placeholder="Enter QR token">
-    <button type="button" class="btn btn-secondary" onclick="submitManualToken()">
+
+    <input type="text"
+           id="manual-token"
+           placeholder="Enter QR token">
+
+    <button type="button"
+            class="btn btn-secondary"
+            onclick="submitManualToken()">
+
         {% trans "Use Manual Token" %}
+
     </button>
+
 </div>
 
+
 <div class="table-wrapper">
+
 <table>
+
     <thead>
         <tr>
             <th>{% trans "Student" %}</th>
             <th>{% trans "Room" %}</th>
             <th>{% trans "Meal" %}</th>
+            <th>{% trans "Status" %}</th>
             <th>{% trans "Attendance" %}</th>
         </tr>
     </thead>
+
     <tbody>
+
         {% for booking in bookings %}
+
         <tr>
+
             <td>{{ booking.student.name }}</td>
+
             <td>{{ booking.student.room_number }}</td>
+
             <td>{{ booking.meal.get_meal_type_display }}</td>
+
             <td>
-                <form method="post" action="{% url 'mark_attendance' booking.id %}" class="inline-form">
+
+                {% if booking.attendance %}
+
+                    {% if booking.attendance.is_present %}
+
+                        <span class="status status-success">
+                            {% trans "Present" %}
+                        </span>
+
+                    {% else %}
+
+                        <span class="status status-danger">
+                            {% trans "Absent" %}
+                        </span>
+
+                    {% endif %}
+
+                {% else %}
+
+                    <span class="status status-muted">
+                        {% trans "Not Marked" %}
+                    </span>
+
+                {% endif %}
+
+            </td>
+
+            <td>
+
+                <form method="post"
+                      action="{% url 'mark_attendance' booking.id %}"
+                      class="inline-form">
+
                     {% csrf_token %}
-                    <button name="status" value="present" class="btn btn-small btn-primary">
+
+                    <button type="submit"
+                            name="status"
+                            value="present"
+                            class="btn btn-small btn-primary">
+
                         {% trans "Present" %}
+
                     </button>
-                    <button name="status" value="absent" class="btn btn-small btn-danger">
+
+                    <button type="submit"
+                            name="status"
+                            value="absent"
+                            class="btn btn-small btn-danger">
+
                         {% trans "Absent" %}
+
                     </button>
+
                 </form>
+
+            </td>
+
+        </tr>
+
+        {% empty %}
+
+        <tr>
+            <td colspan="5">
+                {% trans "No confirmed bookings found." %}
             </td>
         </tr>
-        {% empty %}
-        <tr><td colspan="4">{% trans "No confirmed bookings found." %}</td></tr>
+
         {% endfor %}
+
     </tbody>
+
 </table>
+
 </div>
+
 {% endblock %}
 
-{% block extra_js %}
-<script src="https://unpkg.com/html5-qrcode"></script>
-<script>
-function submitManualToken() {
-    document.getElementById("qr-token").value =
-        document.getElementById("manual-token").value.trim();
 
-    document.getElementById("scan-form").submit();
+{% block extra_js %}
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<script>
+
+const scanForm = document.getElementById("scan-form");
+
+scanForm.addEventListener("submit", function(event) {
+
+    const token = document.getElementById("qr-token").value.trim();
+
+    if (!token) {
+
+        event.preventDefault();
+
+        alert("Please scan or enter a QR token.");
+
+    }
+
+});
+
+
+function submitManualToken() {
+
+    const token = document.getElementById("manual-token").value.trim();
+
+    if (!token) {
+
+        alert("Please enter a QR token.");
+
+        return;
+
+    }
+
+    document.getElementById("qr-token").value = token;
+
+    scanForm.requestSubmit();
+
 }
 
+
 if (typeof Html5QrcodeScanner !== "undefined") {
+
     const scanner = new Html5QrcodeScanner("reader", {
+
         fps: 10,
+
         qrbox: 220
+
     });
 
     scanner.render(function(decodedText) {
+
         document.getElementById("qr-token").value = decodedText;
-        scanner.clear();
+
+        scanner.clear().catch(console.error);
+
     });
+
 }
+
 </script>
+
 {% endblock %}

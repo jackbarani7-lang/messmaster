@@ -1,13 +1,20 @@
-
 {% extends "core/base.html" %}
 {% load i18n %}
 
 {% block title %}{% trans "My Bookings" %}{% endblock %}
 
 {% block content %}
+
 <div class="page-heading">
     <p class="eyebrow">{% trans "MEAL HISTORY" %}</p>
     <h1>{% trans "My Bookings" %}</h1>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card">
+        <span>{% trans "Total Fine" %}</span>
+        <strong>₹{{ total_fine }}</strong>
+    </div>
 </div>
 
 <div class="table-wrapper">
@@ -18,23 +25,33 @@
             <th>{% trans "Meal" %}</th>
             <th>{% trans "Status" %}</th>
             <th>{% trans "QR Pass" %}</th>
+            <th>{% trans "Fine Amount" %}</th>
         </tr>
     </thead>
+
     <tbody>
         {% for booking in records %}
         <tr>
             <td>{{ booking.meal.date|date:"d M Y" }}</td>
+
             <td>{{ booking.meal.get_meal_type_display }}</td>
+
             <td>
                 {% if booking.is_eating %}
-                    <span class="status status-success">{% trans "Confirmed" %}</span>
+                    <span class="status status-success">
+                        {% trans "Confirmed" %}
+                    </span>
                 {% else %}
-                    <span class="status status-muted">{% trans "Cancelled" %}</span>
+                    <span class="status status-muted">
+                        {% trans "Cancelled" %}
+                    </span>
                 {% endif %}
             </td>
+
             <td>
                 {% if booking.is_eating %}
-                    <button type="button" class="btn btn-small btn-secondary"
+                    <button type="button"
+                        class="btn btn-small btn-secondary"
                         onclick="showQR('{{ booking.qr_token }}')">
                         {% trans "Show QR" %}
                     </button>
@@ -42,47 +59,80 @@
                     —
                 {% endif %}
             </td>
+
+            <td>₹{{ booking.fine_amount }}</td>
+
         </tr>
+
         {% empty %}
-        <tr><td colspan="4">{% trans "No bookings found." %}</td></tr>
+
+        <tr>
+            <td colspan="5">
+                {% trans "No bookings found." %}
+            </td>
+        </tr>
+
         {% endfor %}
     </tbody>
 </table>
 </div>
 
 <div id="qr-modal" class="modal hidden">
+
     <div class="modal-content">
-        <button type="button" class="modal-close" onclick="closeQR()">×</button>
+
+        <button type="button"
+                class="modal-close"
+                onclick="closeQR()">×</button>
+
         <h3>{% trans "Your Meal QR Pass" %}</h3>
+
         <div id="qr-code"></div>
+
         <p id="qr-token-text"></p>
+
     </div>
+
 </div>
+
 {% endblock %}
 
+
 {% block extra_js %}
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
 <script>
+
 function showQR(token) {
+
     const modal = document.getElementById("qr-modal");
     const qr = document.getElementById("qr-code");
 
     qr.innerHTML = "";
+
     document.getElementById("qr-token-text").textContent = token;
 
     if (typeof QRCode !== "undefined") {
+
         new QRCode(qr, {
             text: token,
             width: 200,
             height: 200
         });
+
     }
 
     modal.classList.remove("hidden");
 }
 
 function closeQR() {
-    document.getElementById("qr-modal").classList.add("hidden");
+
+    document.getElementById("qr-modal")
+        .classList.add("hidden");
+
 }
+
 </script>
+
 {% endblock %}

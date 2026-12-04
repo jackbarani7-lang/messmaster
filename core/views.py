@@ -1,18 +1,31 @@
+import uuid
 
-from datetime import timedelta
+from datetime import timedelta, time
 from decimal import Decimal
 
 from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import user_passes_test
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
-from django.utils.translation import gettext as _
+from django.utils.dateparse import parse_date
+from django.views.decorators.http import require_POST
 
 from .models import Student, Meal, Booking, Attendance, WasteRecord
-from .forms import StudentLoginForm, WasteRecordForm
+
+from .forms import (
+    StudentLoginForm,
+    StudentRegistrationForm,
+    WasteRecordForm
+)
 
 
 def get_tomorrow():
     return timezone.localdate() + timedelta(days=1)
+
+
+def booking_closed():
+    return timezone.localtime().time() >= time(20, 0)
 
 
 def get_or_create_meals(date):
@@ -23,73 +36,157 @@ def get_or_create_meals(date):
         )
 
 
-# PUBLIC HOME PAGE
-def home(request):
-    # Staff login already active
-    if request.user.is_authenticated and request.user.is_staff:
-        if request.user.is_superuser:
-            return redirect("/admin/")
-        return redirect("kitchen")
-
-    # Student login already active
-    if request.session.get("student_id"):
-        return redirect("dashboard")
-
-    return render(request, "core/home.html")
-
-
-# STUDENT LOGIN
-def student_login(request):
-    if request.session.get("student_id"):
-        return redirect("dashboard")
-
-    form = StudentLoginForm(request.POST or None)
-
-    if request.method == "POST" and form.is_valid():
-        name = form.cleaned_data["name"].strip()
-        room = form.cleaned_data["room_number"].strip()
-
-        student = Student.objects.filter(
-            name__iexact=name,
-            room_number__iexact=room,
-            is_active=True
-        ).first()
-
-        if student:
-            request.session["student_id"] = student.id
-            messages.success(request, _("Login successful."))
-            return redirect("dashboard")
-
-        messages.error(request, _("Student details not found."))
-
-    return render(request, "core/login.html", {"form": form})
-
-
-def student_logout(request):
-    request.session.flush()
-    return redirect("home")
-
-
 def get_student(request):
-    student_id = request.session.get("student_id")
 
-    if not student_id:
+    if not request.user.is_authenticated:
         return None
 
     return Student.objects.filter(
-        id=student_id,
+        user=request.user,
         is_active=True
     ).first()
 
 
-# STUDENT DASHBOARD
+def selected_day(request, default):
+
+    try:
+        return parse_date(
+            request.GET.get("date", "")
+        ) or default
+
+    except ValueError:
+        return default
+
+
+def kitchen_required(view):
+    return user_passes_test(
+        lambda user: user.is_authenticated and (
+            user.is_superuser or
+            user.groups.filter(name="Kitchen").exists()
+        ),
+        login_url="kitchen_login"
+    )(view)
+
+
+def home(request):
+
+    if request.user.is_authenticated:
+
+        if request.user.is_superuser:
+            return redirect("admin:index")
+
+        if request.user.groups.filter(
+            name="Kitchen"
+        ).exists():
+            return redirect("kitchen")
+
+        if get_student(request):
+            return redirect("dashboard")
+
+    return render(request, "core/home.html")
+
+
+def register(request):
+
+    form = StudentRegistrationForm(
+        request.POST or None
+    )
+
+    if request.method == "POST" and form.is_valid():
+
+        form.save()
+
+        messages.success(
+            request,
+            "Registration successful. Please login."
+        )
+
+        return redirect("login")
+
+    return render(
+        request,
+        "core/register.html",
+        {"form": form}
+    )
+
+
+def student_login(request):
+
+    form = StudentLoginForm(
+        request,
+        data=request.POST or None
+    )
+
+    if request.method == "POST" and form.is_valid():
+
+        user = form.get_user()
+
+        if Student.objects.filter(
+            user=user,
+            is_active=True
+        ).exists():
+
+            login(request, user)
+            return redirect("dashboard")
+
+        messages.error(
+            request,
+            "Active student account required."
+        )
+
+    return render(
+        request,
+        "core/login.html",
+        {"form": form}
+    )
+
+
+def kitchen_login(request):
+
+    form = StudentLoginForm(
+        request,
+        data=request.POST or None
+    )
+
+    if request.method == "POST" and form.is_valid():
+
+        user = form.get_user()
+
+        if user.is_superuser or user.groups.filter(
+            name="Kitchen"
+        ).exists():
+
+            login(request, user)
+            return redirect("kitchen")
+
+        messages.error(
+            request,
+            "Kitchen access denied."
+        )
+
+    return render(
+        request,
+        "core/kitchen_login.html",
+        {"form": form}
+    )
+
+
+@require_POST
+def student_logout(request):
+
+    logout(request)
+    return redirect("home")
+
+
 def dashboard(request):
+
     student = get_student(request)
 
     if not student:
         return redirect("login")
 
     tomorrow = get_tomorrow()
+
     get_or_create_meals(tomorrow)
 
     meals = Meal.objects.filter(
@@ -97,7 +194,7 @@ def dashboard(request):
         is_available=True
     )
 
-    bookings = {
+    records = {
         booking.meal_id: booking
         for booking in Booking.objects.filter(
             student=student,
@@ -108,7 +205,7 @@ def dashboard(request):
     meal_data = [
         {
             "meal": meal,
-            "booking": bookings.get(meal.id)
+            "booking": records.get(meal.id)
         }
         for meal in meals
     ]
@@ -116,11 +213,13 @@ def dashboard(request):
     return render(request, "core/dashboard.html", {
         "student": student,
         "meal_data": meal_data,
-        "tomorrow": tomorrow
+        "tomorrow": tomorrow,
+        "booking_closed": booking_closed()
     })
 
 
 def menu(request):
+
     student = get_student(request)
 
     if not student:
@@ -137,13 +236,21 @@ def menu(request):
     })
 
 
+@require_POST
 def toggle_booking(request, meal_id):
+
     student = get_student(request)
 
     if not student:
         return redirect("login")
 
-    if request.method != "POST":
+    if booking_closed():
+
+        messages.error(
+            request,
+            "Booking closed after 8 PM."
+        )
+
         return redirect("dashboard")
 
     meal = get_object_or_404(
@@ -160,14 +267,20 @@ def toggle_booking(request, meal_id):
     )
 
     if not created:
+
         booking.is_eating = not booking.is_eating
         booking.save()
 
-    messages.success(request, _("Meal preference updated."))
+    messages.success(
+        request,
+        "Meal preference updated."
+    )
+
     return redirect("dashboard")
 
 
 def bookings(request):
+
     student = get_student(request)
 
     if not student:
@@ -175,56 +288,70 @@ def bookings(request):
 
     records = Booking.objects.filter(
         student=student
-    ).select_related("meal").order_by("-meal__date")
+    ).select_related(
+        "meal", "attendance"
+    ).order_by("-meal__date")
+
+    total_fine = sum(
+        (record.fine_amount for record in records),
+        Decimal("0.00")
+    )
 
     return render(request, "core/bookings.html", {
         "student": student,
-        "records": records
+        "records": records,
+        "total_fine": total_fine
     })
 
 
-# STAFF PAGES
+@user_passes_test(
+    lambda user: user.is_superuser,
+    login_url="admin:login"
+)
 def students(request):
-    if not request.user.is_authenticated or not request.user.is_staff:
-        return redirect("/admin/login/?next=/students/")
 
     return render(request, "core/students.html", {
         "students": Student.objects.all()
     })
 
 
+@kitchen_required
 def kitchen(request):
-    if not request.user.is_authenticated or not request.user.is_staff:
-        return redirect("/admin/login/?next=/kitchen/")
 
-    selected_date = request.GET.get("date") or get_tomorrow()
-    meals = Meal.objects.filter(date=selected_date)
+    selected_date = selected_day(
+        request,
+        get_tomorrow()
+    )
+
+    meals = Meal.objects.filter(
+        date=selected_date
+    )
 
     meal_summary = []
 
     for meal in meals:
-        expected = Booking.objects.filter(
+
+        confirmed = Booking.objects.filter(
             meal=meal,
             is_eating=True
+        )
+
+        expected = confirmed.count()
+
+        present = confirmed.filter(
+            attendance__is_present=True
         ).count()
 
-        present = Attendance.objects.filter(
-            booking__meal=meal,
-            booking__is_eating=True,
-            is_present=True
-        ).count()
-
-        absent = Attendance.objects.filter(
-            booking__meal=meal,
-            booking__is_eating=True,
-            is_present=False
+        absent = confirmed.filter(
+            attendance__is_present=False
         ).count()
 
         meal_summary.append({
             "meal": meal,
             "expected": expected,
             "present": present,
-            "absent": absent
+            "absent": absent,
+            "pending": expected - present - absent
         })
 
     return render(request, "core/kitchen.html", {
@@ -233,16 +360,20 @@ def kitchen(request):
     })
 
 
+@kitchen_required
 def attendance(request):
-    if not request.user.is_authenticated or not request.user.is_staff:
-        return redirect("/admin/login/?next=/attendance/")
 
-    selected_date = request.GET.get("date") or get_tomorrow()
+    selected_date = selected_day(
+        request,
+        timezone.localdate()
+    )
 
     bookings_list = Booking.objects.filter(
         meal__date=selected_date,
         is_eating=True
-    ).select_related("student", "meal")
+    ).select_related(
+        "student", "meal", "attendance"
+    )
 
     return render(request, "core/attendance.html", {
         "bookings": bookings_list,
@@ -250,73 +381,121 @@ def attendance(request):
     })
 
 
+@kitchen_required
+@require_POST
 def mark_attendance(request, booking_id):
-    if not request.user.is_authenticated or not request.user.is_staff:
-        return redirect("/admin/login/?next=/attendance/")
 
-    if request.method == "POST":
-        booking = get_object_or_404(Booking, id=booking_id)
+    booking = get_object_or_404(
+        Booking,
+        id=booking_id,
+        is_eating=True,
+        meal__date=timezone.localdate()
+    )
 
-        status = request.POST.get("status") == "present"
+    status = request.POST.get("status")
 
-        Attendance.objects.update_or_create(
-            booking=booking,
-            defaults={
-                "is_present": status,
-                "marked_by": request.user.username
-            }
+    if status not in ["present", "absent"]:
+
+        messages.error(
+            request,
+            "Invalid attendance status."
         )
 
-        messages.success(request, _("Attendance updated."))
+        return redirect("attendance")
+
+    Attendance.objects.update_or_create(
+        booking=booking,
+        defaults={
+            "is_present": status == "present",
+            "marked_by": request.user.username
+        }
+    )
+
+    messages.success(
+        request,
+        "Attendance updated."
+    )
 
     return redirect("attendance")
 
 
+@kitchen_required
+@require_POST
 def scan_attendance(request):
-    if not request.user.is_authenticated or not request.user.is_staff:
-        return redirect("/admin/login/?next=/attendance/")
 
-    if request.method == "POST":
-        token = request.POST.get("token", "").strip()
+    token = request.POST.get("token", "").strip()
 
-        booking = Booking.objects.filter(
-            qr_token=token,
-            is_eating=True,
-            meal__date=get_tomorrow()
-        ).first()
+    try:
+        token = uuid.UUID(token)
 
-        if booking:
-            Attendance.objects.update_or_create(
-                booking=booking,
-                defaults={
-                    "is_present": True,
-                    "marked_by": request.user.username
-                }
-            )
+    except ValueError:
 
-            messages.success(
-                request,
-                _("QR attendance marked successfully.")
-            )
-        else:
-            messages.error(
-                request,
-                _("Invalid QR code or booking not found.")
-            )
+        messages.error(
+            request,
+            "Invalid QR code."
+        )
+
+        return redirect("attendance")
+
+    booking = Booking.objects.filter(
+        qr_token=token,
+        is_eating=True,
+        meal__date=timezone.localdate()
+    ).first()
+
+    if not booking:
+
+        messages.error(
+            request,
+            "Invalid or expired meal booking."
+        )
+
+        return redirect("attendance")
+
+    if Attendance.objects.filter(
+        booking=booking,
+        is_present=True
+    ).exists():
+
+        messages.warning(
+            request,
+            "Attendance already marked."
+        )
+
+        return redirect("attendance")
+
+    Attendance.objects.update_or_create(
+        booking=booking,
+        defaults={
+            "is_present": True,
+            "marked_by": request.user.username
+        }
+    )
+
+    messages.success(
+        request,
+        "QR attendance marked successfully."
+    )
 
     return redirect("attendance")
 
 
-# FOOD WASTE
+@kitchen_required
 def food_waste(request):
-    if not request.user.is_authenticated or not request.user.is_staff:
-        return redirect("/admin/login/?next=/food-waste/")
 
-    form = WasteRecordForm(request.POST or None)
+    form = WasteRecordForm(
+        request.POST or None
+    )
 
     if request.method == "POST" and form.is_valid():
+
         form.save()
-        messages.success(request, _("Food waste record saved."))
+
+        messages.success(
+            request,
+            "Food waste record saved."
+        )
+
         return redirect("food_waste")
 
     records = WasteRecord.objects.select_related(
@@ -335,14 +514,20 @@ def food_waste(request):
 
     no_show = Booking.objects.filter(
         is_eating=True,
-        meal__date__lte=timezone.localdate(),
+        meal__date__lt=timezone.localdate(),
         attendance__is_present=False
-    ).select_related("student", "meal")
+    ).select_related("student", "meal", "attendance")
+
+    total_fine = sum(
+        (booking.fine_amount for booking in no_show),
+        Decimal("0.00")
+    )
 
     return render(request, "core/food_waste.html", {
         "form": form,
         "records": records,
         "total_kg": total_kg,
         "total_cost": total_cost,
-        "no_show": no_show
+        "no_show": no_show,
+        "total_fine": total_fine
     })

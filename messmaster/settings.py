@@ -187,3 +187,31 @@ LOGOUT_REDIRECT_URL = "login"
 # RENDER SECURITY
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+MEAL_FINE_AMOUNT = 50
+
+LANGUAGES = [
+    ("en", "English"),
+    ("ta", "தமிழ்"),
+    ("hi", "हिन्दी"),
+]
+
+if not DEBUG:
+
+    if not os.environ.get("SECRET_KEY"):
+        raise RuntimeError(
+            "Production SECRET_KEY is required."
+        )
+
+    SECURE_SSL_REDIRECT = True
+
+    SESSION_COOKIE_SECURE = True
+
+    CSRF_COOKIE_SECURE = True
+
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+
+    if RENDER_HOST:
+        CSRF_TRUSTED_ORIGINS = [
+            f"https://{RENDER_HOST}"
+        ]

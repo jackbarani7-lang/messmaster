@@ -1,34 +1,38 @@
-
 {% extends "core/base.html" %}
 {% load i18n %}
 
-{% block title %}{% trans "Student Login" %} | MessMaster{% endblock %}
-
 {% block content %}
+
 <div class="login-wrapper">
+
     <div class="login-card">
+
         <div class="login-icon">🍽️</div>
-        <h1>{% trans "Welcome to MessMaster" %}</h1>
-        <p>{% trans "Login using your name and room number" %}</p>
+
+        <h1>{% trans "Student Login" %}</h1>
 
         <form method="post">
+
             {% csrf_token %}
 
-            <label>{% trans "Student Name" %}</label>
-            {{ form.name }}
+            {{ form.as_p }}
 
-            <label>{% trans "Room Number" %}</label>
-            {{ form.room_number }}
-
-            <button type="submit" class="btn btn-primary full-width">
+            <button class="btn btn-primary full-width">
                 {% trans "Login" %}
             </button>
+
         </form>
 
-        <p class="small-note">
-            {% trans "Admin users can login through the Admin Panel." %}
-            <a href="{% url 'admin:login' %}">{% trans "Admin Login" %}</a>
+        <p>
+            {% trans "New student?" %}
+
+            <a href="{% url 'register' %}">
+                {% trans "Register" %}
+            </a>
         </p>
+
     </div>
+
 </div>
+
 {% endblock %}
